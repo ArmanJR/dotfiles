@@ -135,6 +135,14 @@ ai --mcp another-server         # Any configured server; repeat --mcp for multip
 
 Aliases are defined in [.zsh/ai-tools.zsh](.zsh/ai-tools.zsh). For `chrome`, start Chrome 144+ and enable remote debugging at `chrome://inspect/#remote-debugging`.
 
+Personal skills are opt-in too and stay out of this repo. `ai --skill NAME` attaches `~/.claude/armans/skills/NAME/SKILL.md` (override the folder with `AI_SKILLS_DIR`) for that session only; a skill that isn't on the machine is skipped with a warning:
+
+```sh
+ai --mcp chrome --skill eats    # Repeat --skill for multiple; invoke with /eats
+```
+
+Selected skills load as a session-only plugin named `armans` (via `--plugin-dir`), so no folder-trust prompt appears. If another command already uses the name, invoke it as `/armans:eats`.
+
 To allow Chrome tool calls with `approval_policy = "never"`, add this to the existing `[mcp_servers.chrome-devtools]` section in `~/.codex/config.toml`:
 
 ```toml

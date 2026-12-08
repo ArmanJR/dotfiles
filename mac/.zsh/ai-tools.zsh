@@ -13,11 +13,14 @@ typeset -gA AI_MCP_ARGS=(
   blender '["mcp-for-blender@latest"]'
 )
 
-# Usage: ai [--mcp NAME]... [Claude Code arguments]
+# Usage: ai [--mcp NAME]... [--skill NAME]... [Claude Code arguments]
 # Runs Claude Code with permission checks skipped (YOLO mode).
+# --skill NAME attaches the personal skill $AI_SKILLS_DIR/NAME/SKILL.md
+# (default ~/.claude/armans/skills, kept outside this repo) for this session;
+# missing skills are skipped with a warning. /NAME (or /armans:NAME) invokes it.
 # Only the default servers (Context7) and those picked with --mcp are loaded;
 # all other configured servers, plugin servers and claude.ai connectors stay off.
-# Use -- before a prompt containing literal --mcp. Set AI_DEBUG=1 for diagnostics.
+# Use -- before a prompt containing literal --mcp or --skill. Set AI_DEBUG=1 for diagnostics.
 typeset -ga AI_MCP_DEFAULTS=(context7)
 if (( ${+aliases[ai]} )); then
   unalias ai
@@ -27,8 +30,9 @@ function ai {
   setopt localoptions pipefail
   local claude_bin=$HOME/.local/bin/claude
   local user_config=$HOME/.claude.json project_config=$PWD/.mcp.json
-  local -a selected forwarded servers sources
-  local name server listing value spec config
+  local skills_dir=${AI_SKILLS_DIR:-$HOME/.claude/armans/skills}
+  local -a selected forwarded servers sources skills attached launch
+  local name server listing value spec config skill skill_root
   local -A chosen
 
   while (( $# )); do
@@ -45,12 +49,37 @@ function ai {
         selected+=("${1#*=}")
         shift
         ;;
+      --skill)
+        if (( $# < 2 )) || [[ -z "$2" || "$2" == -* ]]; then
+          print -u2 "ai: --skill requires a skill name (a directory in $skills_dir)."
+          return 2
+        fi
+        skills+=("$2")
+        shift 2
+        ;;
+      --skill=*)
+        skills+=("${1#*=}")
+        shift
+        ;;
       --)
         forwarded+=("$@")
         break
         ;;
       *) forwarded+=("$1"); shift ;;
     esac
+  done
+
+  # Personal skills are machine-local: attach the ones present, skip the rest.
+  for skill in "${skills[@]}"; do
+    if [[ -z $skill || $skill == */* || $skill == .* ]]; then
+      print -u2 "ai: invalid skill name '$skill' (use a directory name in $skills_dir)."
+      return 2
+    fi
+    if [[ ! -f $skills_dir/$skill/SKILL.md ]]; then
+      print -u2 "ai: skill '$skill' not found at $skills_dir/$skill/SKILL.md; skipping."
+      continue
+    fi
+    (( ${attached[(Ie)$skill]} )) || attached+=("$skill")
   done
 
   # Discover configured servers with Claude's scope precedence:
@@ -125,11 +154,37 @@ function ai {
   fi
   [[ -n $AI_DEBUG ]] && print -u2 "ai: enabled MCP servers: $(command jq -cn --argjson spec "$spec" '$spec')"
 
+  # Expose only the selected skills, as symlinks (edits reach the originals), in a
+  # manifest-less session plugin named armans. --plugin-dir avoids the trust prompt
+  # that --add-dir shows for every new temp folder. Skills answer to /NAME, or to
+  # /armans:NAME when another command already uses NAME.
+  if (( ${#attached} )); then
+    if ! skill_root=$(command mktemp -d "${${TMPDIR:-/tmp}%/}/ai-skills.XXXXXX") ||
+        ! command mkdir -p "$skill_root/armans/skills"; then
+      print -u2 'ai: could not create the session skills directory.'
+      return 1
+    fi
+    for skill in "${attached[@]}"; do
+      if ! command ln -s "$skills_dir/$skill" "$skill_root/armans/skills/$skill"; then
+        print -u2 "ai: could not attach skill '$skill'."
+        command rm -rf -- "$skill_root"
+        return 1
+      fi
+    done
+    launch=(--plugin-dir "$skill_root/armans")
+    [[ -n $AI_DEBUG ]] && print -u2 "ai: attached skills from $skills_dir: ${(j:, :)attached}"
+  fi
+
   # =(...) is a private (0600) temp file, removed when Claude exits; this keeps
   # credentials out of the process list. --mcp-config is variadic, so another
-  # option must follow it before any forwarded prompt.
-  command "$claude_bin" --mcp-config =(print -r -- "$config") --strict-mcp-config \
-    --dangerously-skip-permissions "${forwarded[@]}"
+  # option must follow it before any forwarded prompt. rm -rf only unlinks the
+  # skill symlinks; it does not follow them.
+  {
+    command "$claude_bin" "${launch[@]}" --mcp-config =(print -r -- "$config") \
+      --strict-mcp-config --dangerously-skip-permissions "${forwarded[@]}"
+  } always {
+    [[ -n $skill_root ]] && command rm -rf -- "$skill_root"
+  }
 }
 
 # =============================================================================
