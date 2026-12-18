@@ -1,6 +1,6 @@
 # My agentic coding setup
 
-*last update: Nov 25, 2026*
+*last update: Dec 18, 2026*
 
 I code on a Mac. I used Claude Code before moving to Codex a few months ago; both configurations live here. This is a walkthrough of the settings that shape how I work.
 
@@ -54,7 +54,7 @@ The main choices in [`.claude/settings.json`](.claude/settings.json):
 - **Model and reasoning:** `opus`, high effort, thinking enabled, and thinking summaries visible.
 - **Long-running work:** a 64,000-token output limit, tool concurrency set to 15, a 20-minute maximum Bash timeout, and a 15-minute API timeout. These are configured limits, not guarantees that every model or operation uses them.
 - **Explicit context:** automatic memory is disabled. Persistent instructions live in `CLAUDE.md`. The LSP tool and the Python, TypeScript, and Go LSP plugins are also disabled.
-- **Permissions:** an allowlist covers common inspection commands, tests, builds, and formatters. Read denials cover `.env` files, `secrets/`, `.claudeignore`, and the local telemetry credentials file. Some allowed commands can modify files; this is not a read-only setup. **`.claudeignore` is my custom folder convention for keeping files in a project while excluding them from the AI’s context.**
+- **Permissions:** an allowlist covers common inspection commands, builds, linters, and formatters. Commands that run arbitrary project code (`npm run`, `go test`, `go run`, `prek run`) or can rewrite files in place (`find`, `sed`, `awk`) are left off it. Read denials cover `.env` files, `secrets/`, `.claudeignore`, the local telemetry credentials file, `~/.ssh`, and `~/.aws`. `git push` and the Git commands that discard uncommitted work (`--hard`, `checkout --`, `restore`, `clean`, `stash drop`) always ask first. Some allowed commands can modify files; this is not a read-only setup. **`.claudeignore` is my custom folder convention for keeping files in a project while excluding them from the AI’s context.**
 - **Plugins and attribution:** Safety Net is enabled; automatic commit and PR attribution is blank.
 
 Telemetry exports metrics and logs through OpenTelemetry using OTLP over HTTP/JSON. [`otel-config.example`](.claude/otel-config.example) shows the endpoint/token variables, and [`otel-headers.sh`](.claude/otel-headers.sh) reads the local `~/.claude/otel-config` to supply a bearer header. The example contains placeholders; the real credentials are not included here.
