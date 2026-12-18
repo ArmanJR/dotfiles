@@ -113,14 +113,6 @@
       "Read(~/.claude/otel-config)",
       "Read(~/.ssh/**)",
       "Read(~/.aws/**)"
-    ],
-    "ask": [
-      "Bash(git push *)",
-      "Bash(git * --hard*)",
-      "Bash(git checkout -- *)",
-      "Bash(git restore *)",
-      "Bash(git clean *)",
-      "Bash(git stash drop *)"
     ]
   },
   "statusLine": {
