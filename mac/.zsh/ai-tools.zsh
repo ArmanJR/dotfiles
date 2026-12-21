@@ -6,11 +6,12 @@
 # Other configured MCP server names can be passed directly to --mcp.
 typeset -gA AI_MCP_SERVERS=(chrome chrome-devtools chrome-anon chrome-devtools blender blender)
 typeset -gA AI_MCP_COMMANDS=(chrome npx chrome-anon npx blender uvx)
-# blender: needs the MCP for Blender addon running in Blender (socket on localhost:9876).
+# blender: official Blender Lab server; needs its "MCP" extension running in Blender
+# (socket on localhost:9876). Keep the tag in step with the extension's version.
 typeset -gA AI_MCP_ARGS=(
   chrome '["-y", "chrome-devtools-mcp@latest", "--autoConnect"]'
   chrome-anon '["-y", "chrome-devtools-mcp@latest", "--isolated"]'
-  blender '["mcp-for-blender@latest"]'
+  blender '["--from", "git+https://projects.blender.org/lab/blender_mcp.git@v1.0.3#subdirectory=mcp", "blender-mcp"]'
 )
 
 # Usage: ai [--mcp NAME]... [--skill NAME]... [Claude Code arguments]
