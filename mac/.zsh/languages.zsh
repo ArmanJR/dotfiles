@@ -232,14 +232,6 @@ if [[ -d "$HOME/.cargo/bin" ]]; then
     export PATH="$HOME/.cargo/bin:$PATH"
 fi
 
-# Rust aliases
-alias cr="cargo run"
-alias cb="cargo build"
-alias ct="cargo test"
-alias cck="cargo check"
-alias cf="cargo fmt"
-alias cl="cargo clippy"
-
 # =============================================================================
 # Language-agnostic Development Tools
 # =============================================================================

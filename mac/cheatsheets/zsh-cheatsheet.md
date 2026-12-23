@@ -33,16 +33,6 @@ gomt                   # go mod tidy
 goi                    # go install
 ```
 
-## Rust Development
-```bash
-cr                     # cargo run
-cb                     # cargo build
-ct                     # cargo test
-cck                    # cargo check
-cf                     # cargo fmt
-cl                     # cargo clippy
-```
-
 ## Node.js & Package Managers
 ```bash
 npmi                   # npm install
