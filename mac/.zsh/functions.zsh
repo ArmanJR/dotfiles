@@ -133,6 +133,86 @@ with-env() (
     "$@"
 )
 
+# List variable names from .env and .env.example with their state, never their values
+# Usage: what-env
+# States: set, empty, missing (only in .env.example). Finds each file the way with-env does.
+# Files are parsed, not sourced; quoted multi-line values are skipped over.
+what-env() {
+    emulate -L zsh
+
+    local root file dir line name rest quote c i
+    local -a match mbegin mend names
+    local -A found state
+    root=$(git rev-parse --show-toplevel 2>/dev/null) || root=$PWD
+
+    for file in .env .env.example; do
+        dir=${PWD:A}
+        while [[ ! -f $dir/$file && $dir != ${root:A} && $dir != / ]]; do
+            dir=${dir:h}
+        done
+        if [[ ! -f $dir/$file ]]; then
+            echo "# $file: not found"
+            continue
+        fi
+        if [[ ! -r $dir/$file ]]; then
+            echo "what-env: cannot read $dir/$file" >&2
+            return 1
+        fi
+        echo "# $file: $dir/$file"
+        found[$file]=1
+
+        quote=""  # open quote character, or \ for a line continuation
+        while IFS= read -r line || [[ -n $line ]]; do
+            line=${line%$'\r'}
+            if [[ -n $quote ]]; then
+                rest=$line
+                [[ $quote == "\\" ]] && quote=""
+            elif [[ $line =~ '^[[:space:]]*(export[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$' ]]; then
+                name=$match[2] rest=$match[3]
+                names+=($name)
+                state[$file:$name]=empty
+            else
+                continue
+            fi
+
+            for (( i = 1; i <= $#rest; i++ )); do
+                c=$rest[i]
+                if [[ -n $quote && $c == $quote ]]; then
+                    quote=""
+                    continue
+                elif [[ -z $quote && $c == [\'\"] ]]; then
+                    quote=$c
+                    continue
+                elif [[ $c == "\\" && $quote != "'" ]]; then
+                    (( i == $#rest )) && [[ -z $quote ]] && quote="\\"
+                    (( i++ ))
+                elif [[ -z $quote && $c == [[:space:]] ]]; then
+                    continue
+                elif [[ -z $quote && $c == "#" ]] && (( i == 1 )); then
+                    break
+                elif [[ -z $quote && $c == "#" && $rest[i-1] == [[:space:]] ]]; then
+                    break
+                fi
+                state[$file:$name]=set
+            done
+        done < "$dir/$file"
+
+        [[ -n $quote ]] && echo "what-env: unclosed quote in $dir/$file, later variables may be hidden" >&2
+    done
+
+    if (( $#found == 0 )); then
+        echo "what-env: no .env or .env.example found from $PWD up to $root" >&2
+        return 1
+    fi
+
+    local note
+    for name in ${(ou)names}; do
+        note=""
+        [[ -n $found[.env.example] && -z $state[.env.example:$name] ]] && note="  (not in .env.example)"
+        printf '%-8s %s%s\n' "${state[.env:$name]:-missing}" "$name" "$note"
+    done
+}
+
 # Quick commit function
 qcommit() {
     local message="$*"
