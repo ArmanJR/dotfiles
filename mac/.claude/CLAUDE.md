@@ -16,6 +16,7 @@
 - Prefer ephemeral execution over global installs: `uvx` / `npx --yes` for one-off tools. Do not install system or global packages, or otherwise mutate machine state, unless explicitly required by the task.
 - Prefer `rg` over `grep` and `fd` over `find` when available; fall back to the POSIX tools otherwise. When scripting `find`, use `-print0 | xargs -0` to stay safe on unusual filenames.
 - Use absolute paths or scope directory changes to a subshell (`(cd dir && cmd)`); don't rely on `cd` persisting across commands.
+- To run a command that needs `.env` values, use `with-env <command>` (a zsh function that loads the project's `.env` for that command only). Never read, print, or dump `.env` contents or the loaded environment. Read `.env.example` to see which variables exist.
 - Do not use any built-in or interactive browser tooling. For browser-based or visual QA, use Chrome DevTools MCP only if it is available in the current toolset. If Chrome DevTools MCP is unavailable, do not install, launch, or substitute another browser or browser-automation tool; continue without visual QA and clearly report that it could not be performed.
 
 ## Before and on git commit
