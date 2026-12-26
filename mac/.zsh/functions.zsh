@@ -103,6 +103,36 @@ prek-init() {
 # Usage: gi python,node,macos
 gi() { curl -sLw "\n" "https://www.toptal.com/developers/gitignore/api/$*" }
 
+# Run a command with the project's .env loaded, without leaking it into this shell
+# Usage: with-env <command> [args...]
+# Looks for .env in the current directory, then in each parent up to the git root.
+with-env() (
+    emulate -L zsh
+
+    if (( $# == 0 )); then
+        echo "Usage: with-env <command> [args...]" >&2
+        return 1
+    fi
+
+    local dir=${PWD:A} root
+    root=$(git rev-parse --show-toplevel 2>/dev/null) || root=$dir
+    while [[ ! -f $dir/.env && $dir != ${root:A} && $dir != / ]]; do
+        dir=${dir:h}
+    done
+
+    if [[ ! -f $dir/.env ]]; then
+        echo "with-env: no .env found from $PWD up to $root" >&2
+        return 1
+    fi
+
+    echo "with-env: loading $dir/.env" >&2
+    set -a
+    source "$dir/.env" || return 1
+    set +a
+
+    "$@"
+)
+
 # Quick commit function
 qcommit() {
     local message="$*"
