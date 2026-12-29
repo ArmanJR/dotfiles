@@ -267,8 +267,11 @@ devserver 3000         # Live reload server
 
 ## Project Management
 ```bash
-newproject myapp python  # Create Python project
-newproject webapp go     # Create Go project
+newproject myapp         # Create ~/code/myapp + private GitHub repo, open in Zed
+newproject myapp "Desc"  # Same, with a description
+newproject myapp --python  # Python project (or --go)
+newproject myapp --public  # Public GitHub repo
+newproject myapp --local   # No GitHub repo
 prek-init python         # Init pre-commit hooks (prek)
 dev                      # cd ~/Developer
 cde                      # cd ~/code

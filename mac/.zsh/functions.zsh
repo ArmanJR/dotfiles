@@ -7,52 +7,141 @@
 # Project Management Functions
 # =============================================================================
 
-# Create a new project with common structure
+# Create a project in ~/code, push it to a new GitHub repo, then open it in Zed
+# Usage: newproject <name> [description] [--python|--go] [--public|--local]
+#   --public  make the GitHub repo public (default: private)
+#   --local   skip GitHub entirely
 newproject() {
-    local project_name="$1"
-    local project_type="${2:-general}"
+    emulate -L zsh
 
-    if [[ -z "$project_name" ]]; then
-        echo "Usage: newproject <name> [type]"
-        echo "Types: python, go, node, web, general"
+    local usage="Usage: newproject <name> [description] [--python|--go] [--public|--local]"
+    local project_type="general" visibility="private"
+    local -a args
+
+    while (( $# )); do
+        case "$1" in
+            --python|--go)    project_type="${1#--}" ;;
+            --public|--local) visibility="${1#--}" ;;
+            -h|--help)        echo "$usage"; return 0 ;;
+            -*)               echo "newproject: unknown option: $1\n$usage" >&2; return 1 ;;
+            *)                args+=("$1") ;;
+        esac
+        shift
+    done
+
+    if (( ${#args} < 1 || ${#args} > 2 )); then
+        echo "newproject: expected a name and an optional quoted description\n$usage" >&2
         return 1
     fi
 
-    mkdir -p "$project_name"
-    cd "$project_name"
+    local name="${args[1]}" description="${args[2]}"
+    local dir="$HOME/code/$name" repo="ArmanJR/$name"
+    local name_pattern='^[a-z0-9]+([.-][a-z0-9]+)*$'
+
+    if [[ ! "$name" =~ $name_pattern || "$name" == *.git ]]; then
+        echo "newproject: invalid name '$name' (use lowercase letters, digits, dashes and dots)" >&2
+        return 1
+    fi
+
+    if [[ -e "$dir" || -L "$dir" ]]; then
+        echo "newproject: $dir already exists" >&2
+        return 1
+    fi
+
+    if [[ "$visibility" != local ]]; then
+        echo "newproject: checking that $repo is free on GitHub"
+        local response
+        if response=$(gh api "repos/$repo" --jq .full_name 2>&1); then
+            echo "newproject: GitHub repo already exists: $response" >&2
+            return 1
+        elif [[ "$response" != *"HTTP 404"* ]]; then
+            # Only a 404 means the name is free; anything else is a network or auth problem
+            echo "newproject: could not check GitHub: $response" >&2
+            return 1
+        fi
+    fi
+
+    echo "newproject: creating $project_type project in $dir"
+    mkdir -p "$HOME/code" && mkdir "$dir" || return 1
+
+    if ! (
+        builtin cd -q "$dir" || exit 1
+        _newproject_files "$name" "$project_type" "$description" || exit 1
+        git init -q -b main || exit 1
+        prek-init "$project_type" || echo "newproject: continuing without pre-commit hooks" >&2
+        git add -A && git commit -q -m "chore: initial commit"
+    ); then
+        echo "newproject: setup failed, incomplete project left in $dir" >&2
+        return 1
+    fi
+
+    # GitHub comes last so that a local failure never leaves an empty remote repo behind
+    if [[ "$visibility" != local ]]; then
+        local -a create_repo=(gh repo create "$repo" "--$visibility" --source="$dir" --remote=origin --push)
+        [[ -n "$description" ]] && create_repo+=(--description "$description")
+
+        echo "newproject: creating $visibility GitHub repo $repo"
+        if ! "${create_repo[@]}"; then
+            echo "newproject: GitHub step failed, but the project is committed in $dir. Retry with:" >&2
+            if git -C "$dir" remote get-url origin >/dev/null 2>&1; then
+                echo "  git -C ${(q-)dir} push -u origin main" >&2
+            else
+                echo "  ${(@q-)create_repo}" >&2
+            fi
+            return 1
+        fi
+    fi
+
+    cd "$dir" || return 1
+    echo "newproject: $name is ready"
+
+    if command -v zed >/dev/null 2>&1; then
+        zed .
+    else
+        echo "newproject: zed not found, skipping editor" >&2
+    fi
+}
+
+# Write the starter files for newproject into the current directory
+# Usage: _newproject_files <name> <type> <description>
+_newproject_files() {
+    emulate -L zsh
+
+    local name="$1" project_type="$2" description="$3"
+    local title="${(C)name//[.-]/ }"
+    local -a header=("# $title") commands=("None yet.") layout=("None yet.")
+    local -a ignore=(
+        "# Environment" .env ".env.*" "!.env.example" ""
+        "# OS, editor and logs" .DS_Store .idea/ .vscode/ "*.log" .claude/settings.local.json
+    )
+    [[ -n "$description" ]] && header+=("" "$description")
 
     case "$project_type" in
         python)
-            touch README.md requirements.txt .env .gitignore
-            mkdir -p src tests
-            echo "*.pyc\n__pycache__/\n.env\nvenv/\n.venv/" > .gitignore
+            local -a uv_args=(--name "$name" --no-readme --vcs none --no-workspace --author-from none)
+            if [[ -n "$description" ]]; then
+                # uv writes the description into TOML unescaped
+                local escaped="${description//\\/\\\\}"
+                uv_args+=(--description "${escaped//\"/\\\"}")
+            else
+                uv_args+=(--no-description)
+            fi
+            uv init "${uv_args[@]}" || return 1
+            commands=("- Run: \`uv run ${name//./-}\`" "- Add a dependency: \`uv add <package>\`")
+            layout=("- \`src/\`: package code")
+            ignore+=("" "# Python" __pycache__/ "*.py[cod]" .venv/ dist/ build/ "*.egg-info/" .pytest_cache/ .ruff_cache/ .mypy_cache/)
             ;;
         go)
-            touch README.md .gitignore
-            go mod init "$project_name"
-            mkdir -p cmd pkg internal
-            echo "# Go\n*.exe\n*.exe~\n*.dll\n*.so\n*.dylib\n*.test\n*.out\ngo.work" > .gitignore
-            ;;
-        node)
-            npm init -y
-            touch README.md .env .gitignore
-            mkdir -p src tests
-            echo "node_modules/\n*.log\n.env\ndist/\nbuild/" > .gitignore
-            ;;
-        web)
-            touch README.md index.html style.css script.js .gitignore
-            mkdir -p assets css js
-            echo ".DS_Store\n*.log\ndist/\nbuild/" > .gitignore
-            ;;
-        *)
-            touch README.md .gitignore
-            echo ".DS_Store\n*.log" > .gitignore
+            go mod init "github.com/ArmanJR/$name" || return 1
+            commands=("- Run: \`go run .\`" "- Test: \`go test ./...\`")
+            ignore+=("" "# Go" /bin/ "*.test" "*.out" go.work)
             ;;
     esac
 
-    git init
-    prek-init "$project_type"
-    echo "Project '$project_name' created with type '$project_type'"
+    print -rl -- "${header[@]}" > README.md &&
+        print -rl -- "${header[@]}" "" "## Commands" "" "${commands[@]}" "" "## Layout" "" "${layout[@]}" > CLAUDE.md &&
+        ln -s CLAUDE.md AGENTS.md &&
+        print -rl -- "${ignore[@]}" > .gitignore
 }
 
 # Initialize prek pre-commit hooks in the current repo
