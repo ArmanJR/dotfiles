@@ -26,7 +26,7 @@ ghostty.config            # Ghostty terminal config
 .config/
   nvim/                   # Neovim config
   opencode/               # OpenCode cloud/local config
-  prek/                   # Pre-commit hook templates (default, python, go)
+  prek/                   # Pre-commit hook templates (default, python, go, typescript)
   zed/                    # Zed editor settings + keymap
 .codex/                   # Global Codex instructions
 .claude/                  # Claude Code settings, statusline, custom commands

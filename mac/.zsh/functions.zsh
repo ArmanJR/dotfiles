@@ -8,19 +8,22 @@
 # =============================================================================
 
 # Create a project in ~/code, push it to a new GitHub repo, then open it in Zed
-# Usage: newproject <name> [description] [--python|--go] [--public|--local]
+# Usage: newproject <name> [description] [--python|--go|--web|--ext|--ts] [--public|--local]
+#   --web     React frontend (Vite)
+#   --ext     Chrome extension with React (WXT)
+#   --ts      plain TypeScript on Node
 #   --public  make the GitHub repo public (default: private)
 #   --local   skip GitHub entirely
 newproject() {
     emulate -L zsh
 
-    local usage="Usage: newproject <name> [description] [--python|--go] [--public|--local]"
+    local usage="Usage: newproject <name> [description] [--python|--go|--web|--ext|--ts] [--public|--local]"
     local project_type="general" visibility="private"
     local -a args
 
     while (( $# )); do
         case "$1" in
-            --python|--go)    project_type="${1#--}" ;;
+            --python|--go|--web|--ext|--ts) project_type="${1#--}" ;;
             --public|--local) visibility="${1#--}" ;;
             -h|--help)        echo "$usage"; return 0 ;;
             -*)               echo "newproject: unknown option: $1\n$usage" >&2; return 1 ;;
@@ -69,6 +72,9 @@ newproject() {
         _newproject_files "$name" "$project_type" "$description" || exit 1
         git init -q -b main || exit 1
         prek-init "$project_type" || echo "newproject: continuing without pre-commit hooks" >&2
+        git add -A || exit 1
+        # A commit stops when a hook fixes a file, so let the hooks tidy generated files first
+        [[ -f .pre-commit-config.yaml ]] && prek run >/dev/null 2>&1
         git add -A && git commit -q -m "chore: initial commit"
     ); then
         echo "newproject: setup failed, incomplete project left in $dir" >&2
@@ -136,6 +142,26 @@ _newproject_files() {
             commands=("- Run: \`go run .\`" "- Test: \`go test ./...\`")
             ignore+=("" "# Go" /bin/ "*.test" "*.out" go.work)
             ;;
+        web|ext|ts)
+            _newproject_typescript "$name" "$project_type" "$description" || return 1
+            commands=("- Dev: \`pnpm dev\`" "- Check: \`pnpm lint\` and \`pnpm typecheck\`")
+            ignore+=("" "# Node" node_modules/ dist/ coverage/ "*.local" "*.tsbuildinfo")
+            case "$project_type" in
+                web)
+                    commands+=("- Build: \`pnpm build\` (output in \`dist/\`)")
+                    layout=("- \`src/main.tsx\`: entry point" "- \`src/App.tsx\`: root component")
+                    ;;
+                ext)
+                    commands+=("- Build: \`pnpm build\` (output in \`.output/\`)" "- Package for the store: \`pnpm zip\`")
+                    layout=("- \`entrypoints/\`: background script, content script and popup" "- \`wxt.config.ts\`: manifest settings such as permissions")
+                    ignore+=(.output/ .wxt/ "stats*.json" stats.html web-ext.config.ts)
+                    ;;
+                ts)
+                    commands+=("- Run: \`pnpm start\`")
+                    layout=("- \`src/index.ts\`: entry point")
+                    ;;
+            esac
+            ;;
     esac
 
     print -rl -- "${header[@]}" > README.md &&
@@ -144,8 +170,52 @@ _newproject_files() {
         print -rl -- "${ignore[@]}" > .gitignore
 }
 
+# Scaffold a TypeScript project in the current directory and install its packages
+# Usage: _newproject_typescript <name> <web|ext|ts> <description>
+_newproject_typescript() {
+    emulate -L zsh
+
+    local name="$1" project_type="$2" description="$3"
+    local -a dev_packages settings=("name=$name" version=0.1.0 scripts.lint=oxlint)
+
+    case "$project_type" in
+        web)
+            pnpm create vite@latest . --template react-ts --no-interactive --no-immediate || return 1
+            settings+=("scripts.typecheck=tsc -b")
+            ;;
+        ext)
+            pnpm dlx wxt@latest init . --template react --pm pnpm --no-git || return 1
+            # Drop the placeholder description, which would end up in the extension manifest
+            pnpm pkg delete description scripts.compile || return 1
+            settings+=("scripts.typecheck=tsc --noEmit")
+            dev_packages=(oxlint)
+            ;;
+        ts)
+            mkdir src &&
+                print -r -- "console.log(\"Hello from $name!\");" > src/index.ts &&
+                print -r -- '{ "private": true, "type": "module" }' > package.json &&
+                print -rl -- '{' '  "compilerOptions": {' \
+                    '    "target": "es2023",' '    "module": "nodenext",' '    "types": ["node"],' \
+                    '    "strict": true,' '    "noEmit": true,' '    "allowImportingTsExtensions": true,' \
+                    '    "verbatimModuleSyntax": true,' '    "erasableSyntaxOnly": true' \
+                    '  },' '  "include": ["src"]' '}' > tsconfig.json || return 1
+            settings+=("scripts.dev=node --watch src/index.ts" "scripts.start=node src/index.ts")
+            settings+=(scripts.typecheck=tsc)
+            dev_packages=(typescript @types/node oxlint)
+            ;;
+    esac
+
+    [[ -n "$description" ]] && settings+=("description=$description")
+    pnpm pkg set "${settings[@]}" || return 1
+
+    pnpm install || return 1
+    if (( ${#dev_packages} )); then
+        pnpm add --save-dev "${dev_packages[@]}" || return 1
+    fi
+}
+
 # Initialize prek pre-commit hooks in the current repo
-# Usage: prek-init [type]   — type: python | go | general (default)
+# Usage: prek-init [type]   — type: python | go | web | ext | ts | general (default)
 # Copies a template .pre-commit-config.yaml if one doesn't exist, then installs the git hook.
 prek-init() {
     if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
@@ -169,6 +239,7 @@ prek-init() {
         case "$project_type" in
             python) template="$template_dir/python.yaml" ;;
             go)     template="$template_dir/go.yaml" ;;
+            web|ext|ts) template="$template_dir/typescript.yaml" ;;
             *)      template="$template_dir/default.yaml" ;;
         esac
 

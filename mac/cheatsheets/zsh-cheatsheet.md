@@ -270,6 +270,9 @@ devserver 3000         # Live reload server
 newproject myapp         # Create ~/code/myapp + private GitHub repo, open in Zed
 newproject myapp "Desc"  # Same, with a description
 newproject myapp --python  # Python project (or --go)
+newproject myapp --web     # React + Vite frontend (pnpm)
+newproject myapp --ext     # Chrome extension with React + WXT (pnpm)
+newproject myapp --ts      # Plain TypeScript on Node (pnpm)
 newproject myapp --public  # Public GitHub repo
 newproject myapp --local   # No GitHub repo
 prek-init python         # Init pre-commit hooks (prek)
