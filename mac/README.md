@@ -26,6 +26,7 @@ ghostty.config            # Ghostty terminal config
 .config/
   nvim/                   # Neovim config
   opencode/               # OpenCode cloud/local config
+  pnpm/                   # pnpm config (7-day wait before installing new releases)
   prek/                   # Pre-commit hook templates (default, python, go, typescript)
   zed/                    # Zed editor settings + keymap
 .codex/                   # Global Codex instructions
@@ -92,6 +93,7 @@ Individual targets:
 | `--nvim` | `~/.config/nvim/` |
 | `--zed` | `~/.config/zed/` |
 | `--prek` | `~/.config/prek/` |
+| `--pnpm` | `~/.config/pnpm/config.yaml` |
 | `--tmux` | `~/.tmux.conf` |
 
 Flags can be combined: `sync.sh --zsh --codex --dotfiles`.

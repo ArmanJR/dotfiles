@@ -552,6 +552,10 @@ link_dotfiles() {
     done
     log INFO "Linked prek templates"
 
+    mkdir -p "$HOME/.config/pnpm"
+    ln -sf "$SUPERCOMPUTER_DIR/.config/pnpm/config.yaml" "$HOME/.config/pnpm/config.yaml"
+    log INFO "Linked pnpm config"
+
     # Claude Code configuration
     if [[ -d "$SUPERCOMPUTER_DIR/.claude" ]]; then
         mkdir -p "$HOME/.claude"

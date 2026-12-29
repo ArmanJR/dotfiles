@@ -11,6 +11,7 @@
 #   --zshrc       Sync .zshrc file
 #   --dotfiles    Sync other dotfiles (.zshenv, .gitignore_global, .ripgreprc)
 #   --prek        Sync prek hook templates
+#   --pnpm        Sync pnpm config
 #   --tmux        Sync .tmux.conf
 #   --bin         Sync .local/bin scripts
 #   --claude      Sync .claude directory
@@ -50,6 +51,7 @@ SYNC_ZSH=false
 SYNC_ZSHRC=false
 SYNC_DOTFILES=false
 SYNC_PREK=false
+SYNC_PNPM=false
 SYNC_TMUX=false
 SYNC_BIN=false
 SYNC_CLAUDE=false
@@ -336,6 +338,9 @@ while [[ $# -gt 0 ]]; do
         --prek)
             SYNC_PREK=true
             ;;
+        --pnpm)
+            SYNC_PNPM=true
+            ;;
         --tmux)
             SYNC_TMUX=true
             ;;
@@ -350,6 +355,7 @@ while [[ $# -gt 0 ]]; do
             SYNC_ZSHRC=true
             SYNC_DOTFILES=true
             SYNC_PREK=true
+            SYNC_PNPM=true
             SYNC_TMUX=true
             SYNC_BIN=true
             SYNC_CLAUDE=true
@@ -378,6 +384,7 @@ while [[ $# -gt 0 ]]; do
             echo "  --zshrc       Sync .zshrc file"
             echo "  --dotfiles    Sync other dotfiles (.zshenv, .gitignore_global, .ripgreprc)"
             echo "  --prek        Sync prek hook templates"
+            echo "  --pnpm        Sync pnpm config"
             echo "  --tmux        Sync .tmux.conf"
             echo "  --bin         Sync .local/bin scripts"
             echo "  --claude      Sync .claude directory"
@@ -470,6 +477,10 @@ fi
 
 if [[ "$SYNC_PREK" == true ]]; then
     collect_directory_changes "$SERVER_DIR/.config/prek" "$HOME/.config/prek" ".config/prek"
+fi
+
+if [[ "$SYNC_PNPM" == true ]]; then
+    collect_file_changes "$SERVER_DIR/.config/pnpm/config.yaml" "$HOME/.config/pnpm/config.yaml" ".config/pnpm/config.yaml"
 fi
 
 if [[ "$SYNC_TMUX" == true ]]; then

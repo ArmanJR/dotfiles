@@ -17,6 +17,7 @@
 #   --nvim        Sync Neovim config
 #   --zed         Sync Zed config
 #   --prek        Sync prek hook templates
+#   --pnpm        Sync pnpm config
 #   --tmux        Sync .tmux.conf
 #   --all         Sync everything
 #   --agentic     Non-interactive mode for AI agents (outputs JSON manifest to stdout)
@@ -60,6 +61,7 @@ SYNC_VSCODE=false
 SYNC_NVIM=false
 SYNC_ZED=false
 SYNC_PREK=false
+SYNC_PNPM=false
 SYNC_TMUX=false
 DRY_RUN=false
 AGENTIC=false
@@ -365,6 +367,9 @@ while [[ $# -gt 0 ]]; do
         --prek)
             SYNC_PREK=true
             ;;
+        --pnpm)
+            SYNC_PNPM=true
+            ;;
         --tmux)
             SYNC_TMUX=true
             ;;
@@ -379,6 +384,7 @@ while [[ $# -gt 0 ]]; do
             SYNC_NVIM=true
             SYNC_ZED=true
             SYNC_PREK=true
+            SYNC_PNPM=true
             SYNC_TMUX=true
             ;;
         --agentic)
@@ -411,6 +417,7 @@ while [[ $# -gt 0 ]]; do
             echo "  --nvim        Sync Neovim config"
             echo "  --zed         Sync Zed config"
             echo "  --prek        Sync prek hook templates"
+            echo "  --pnpm        Sync pnpm config"
             echo "  --tmux        Sync .tmux.conf"
             echo "  --all         Sync everything"
             echo "  --agentic     Non-interactive mode for AI agents (outputs JSON manifest)"
@@ -538,6 +545,10 @@ fi
 
 if [[ "$SYNC_PREK" == true ]]; then
     collect_directory_changes "$MAC_DIR/.config/prek" "$HOME/.config/prek" ".config/prek"
+fi
+
+if [[ "$SYNC_PNPM" == true ]]; then
+    collect_file_changes "$MAC_DIR/.config/pnpm/config.yaml" "$HOME/.config/pnpm/config.yaml" ".config/pnpm/config.yaml"
 fi
 
 if [[ "$SYNC_TMUX" == true ]]; then
