@@ -15,19 +15,13 @@ repos:
       - id: mixed-line-ending
         args: ['--fix=lf']
 
-  # golangci-lint v2 — lint + autofix on changed files only
-  - repo: https://github.com/golangci/golangci-lint
-    rev: v2.3.1
-    hooks:
-      - id: golangci-lint
-        args: ['--fix']
-
   # Local system hooks — require Go toolchain installed
+  # Must run before golangci-lint, which fails on imports missing from go.mod
   - repo: local
     hooks:
       - id: go-mod-tidy
         name: go mod tidy
-        entry: bash -c 'go mod tidy && git add go.mod go.sum'
+        entry: bash -c 'go mod tidy && git add go.mod && if [ -f go.sum ]; then git add go.sum; fi'
         language: system
         files: ^(go\.mod|go\.sum|.*\.go)$
         pass_filenames: false
@@ -38,3 +32,10 @@ repos:
         language: system
         types: [go]
         pass_filenames: false
+
+  # golangci-lint v2 — lint + autofix on changed files only
+  - repo: https://github.com/golangci/golangci-lint
+    rev: v2.16.0
+    hooks:
+      - id: golangci-lint
+        args: ['--fix']
