@@ -267,7 +267,7 @@ devserver 3000         # Live reload server
 
 ## Project Management
 ```bash
-newproject myapp         # Create ~/code/myapp + private GitHub repo, open in Zed
+newproject myapp         # Create ./myapp + private GitHub repo, open in Zed
 newproject myapp "Desc"  # Same, with a description
 newproject myapp --python  # Python project (or --go)
 newproject myapp --web     # React + Vite frontend (pnpm)

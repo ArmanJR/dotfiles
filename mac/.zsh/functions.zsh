@@ -7,7 +7,7 @@
 # Project Management Functions
 # =============================================================================
 
-# Create a project in ~/code, push it to a new GitHub repo, then open it in Zed
+# Create a project in the current directory, push it to a new GitHub repo, then open it in Zed
 # Usage: newproject <name> [description] [--python|--go|--web|--ext|--ts] [--public|--local]
 #   --web     React frontend (Vite)
 #   --ext     Chrome extension with React (WXT)
@@ -38,7 +38,7 @@ newproject() {
     fi
 
     local name="${args[1]}" description="${args[2]}"
-    local dir="$HOME/code/$name" repo="ArmanJR/$name"
+    local dir="$PWD/$name" repo="ArmanJR/$name"
     local name_pattern='^[a-z0-9]+([.-][a-z0-9]+)*$'
 
     if [[ ! "$name" =~ $name_pattern || "$name" == *.git ]]; then
@@ -65,7 +65,7 @@ newproject() {
     fi
 
     echo "newproject: creating $project_type project in $dir"
-    mkdir -p "$HOME/code" && mkdir "$dir" || return 1
+    mkdir "$dir" || return 1
 
     if ! (
         builtin cd -q "$dir" || exit 1
