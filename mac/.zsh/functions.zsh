@@ -168,7 +168,7 @@ _newproject_files() {
         print -rl -- "${header[@]}" "" "## Commands" "" "${commands[@]}" "" "## Layout" "" "${layout[@]}" > CLAUDE.md &&
         ln -s CLAUDE.md AGENTS.md &&
         print -rl -- "${ignore[@]}" > .gitignore &&
-        touch .env.example
+        touch .env.example codebook.toml
 }
 
 # Scaffold a TypeScript project in the current directory and install its packages
